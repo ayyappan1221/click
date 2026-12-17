@@ -11,6 +11,7 @@ from click.core import Command
 from click.core import Group
 from click.core import Option
 from click.shell_completion import add_completion_class
+from click.shell_completion import BashComplete
 from click.shell_completion import CompletionItem
 from click.shell_completion import FishComplete
 from click.shell_completion import PowerShellComplete
@@ -413,6 +414,39 @@ def test_full_complete(runner, shell, env, expect):
     env["_CLI_COMPLETE"] = f"{shell}_complete"
     result = runner.invoke(cli, env=env)
     assert result.output == expect
+
+
+@pytest.mark.parametrize(
+    ("version", "warns"),
+    [
+        (b"4.4.0(1)-release", False),
+        # Numeric comparison: as strings, "4.10" and "10.0" sort below "4".
+        (b"4.10.0(1)-release", False),
+        (b"10.0.0(1)-release", False),
+        (b"4.3.0(1)-release", True),
+        (b"3.2.57(1)-release", True),
+    ],
+)
+def test_bash_version_check(monkeypatch, capsys, version, warns):
+    class Result:
+        stdout = version
+
+    monkeypatch.setattr("shutil.which", lambda name: "bash")
+    monkeypatch.setattr("subprocess.run", lambda *args, **kwargs: Result())
+
+    BashComplete._check_version()
+
+    captured = capsys.readouterr()
+    assert ("Bash versions older than 4.4" in captured.err) is warns
+
+
+def test_bash_version_check_without_bash(monkeypatch, capsys):
+    monkeypatch.setattr("shutil.which", lambda name: None)
+
+    BashComplete._check_version()
+
+    captured = capsys.readouterr()
+    assert "Couldn't detect Bash version" in captured.err
 
 
 def test_source_uses_lf_line_endings(monkeypatch):

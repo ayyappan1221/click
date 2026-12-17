@@ -2,6 +2,9 @@
 
 Unreleased
 
+- Bash completion no longer reports Bash 4.10 or 10 as older than 4.4:
+  the version parts are compared as numbers, not strings. {issue}`3934`
+
 - The old parser, deprecated in 8.2, is removed. {meth}`Command.parse_args`
   parses arguments directly. {issue}`2205`
 

@@ -408,9 +408,11 @@ class BashComplete(ShellComplete):
             match = re.search(r"^(\d+)\.(\d+)\.\d+", output.stdout.decode())
 
         if match is not None:
-            major, minor = match.groups()
+            # Compare numerically: as strings, "4.10" sorts below "4.4"
+            # and Bash 10 would be reported as too old.
+            major, minor = (int(part) for part in match.groups())
 
-            if major < "4" or major == "4" and minor < "4":
+            if major < 4 or major == 4 and minor < 4:
                 echo(
                     _(
                         "Shell completion is not supported for Bash"
